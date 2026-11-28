@@ -8,6 +8,14 @@
  * @since 1.4.3
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! function_exists( 'tutor_utils' ) || ! function_exists( 'tutor' ) ) {
+	return;
+}
+
 $is_by_short_code = isset( $is_shortcode ) && true === $is_shortcode;
 if ( ! $is_by_short_code && ! defined( 'OTLMS_VERSION' ) ) {
 	tutor_utils()->tutor_custom_header();
@@ -21,8 +29,9 @@ if ( isset( $wp_query->query_vars['tutor_dashboard_page'] ) && $wp_query->query_
 	$dashboard_page_slug = $wp_query->query_vars['tutor_dashboard_page'];
 	$dashboard_page_name = $wp_query->query_vars['tutor_dashboard_page'];
 }
+
 /**
- * Getting dashboard sub pages
+ * Getting dashboard sub pages.
  */
 if ( isset( $wp_query->query_vars['tutor_dashboard_sub_page'] ) && $wp_query->query_vars['tutor_dashboard_sub_page'] ) {
 	$dashboard_page_name = $wp_query->query_vars['tutor_dashboard_sub_page'];
@@ -34,10 +43,11 @@ $dashboard_page_name = apply_filters( 'tutor_dashboard_sub_page_template', $dash
 
 $user_id                   = get_current_user_id();
 $user                      = get_user_by( 'ID', $user_id );
+$display_name              = $user ? $user->display_name : '';
 $enable_profile_completion = tutor_utils()->get_option( 'enable_profile_completion' );
 $is_instructor             = tutor_utils()->is_instructor();
 
-// URLS.
+// URLs.
 $current_url  = tutor()->current_url;
 $footer_url_1 = trailingslashit( tutor_utils()->tutor_dashboard_url( $is_instructor ? 'my-courses' : '' ) );
 $footer_url_2 = trailingslashit( tutor_utils()->tutor_dashboard_url( $is_instructor ? 'question-answer' : 'my-quiz-attempts' ) );
@@ -47,14 +57,14 @@ $footer_links = array(
 	array(
 		'title'      => $is_instructor ? __( 'My Courses', 'tutor' ) : __( 'Dashboard', 'tutor' ),
 		'url'        => $footer_url_1,
-		'is_active'  => $footer_url_1 == $current_url,
+		'is_active'  => $footer_url_1 === $current_url,
 		'icon_class' => 'ttr tutor-icon-dashboard',
 	),
 	array(
 		'title'      => $is_instructor ? __( 'Q&A', 'tutor' ) : __( 'Quiz Attempts', 'tutor' ),
 		'url'        => $footer_url_2,
-		'is_active'  => $footer_url_2 == $current_url,
-		'icon_class' => $is_instructor ? 'ttr  tutor-icon-question' : 'ttr tutor-icon-quiz-attempt',
+		'is_active'  => $footer_url_2 === $current_url,
+		'icon_class' => $is_instructor ? 'ttr tutor-icon-question' : 'ttr tutor-icon-quiz-attempt',
 	),
 	array(
 		'title'      => __( 'Menu', 'tutor' ),
@@ -67,35 +77,38 @@ $footer_links = array(
 do_action( 'tutor_dashboard/before/wrap' );
 ?>
 
-<section class="breadcumb-area" style="background-image:url('<?php echo get_template_directory_uri();?>/assets/img/breadcumb.jpg')">
+<?php if ( ! $is_by_short_code ) : ?>
+<main id="primary" class="site-main">
+<?php endif; ?>
+
+<section class="breadcumb-area" style="background-image:url('<?php echo esc_url( get_template_directory_uri() . '/assets/img/breadcumb.jpg' ); ?>');">
 	<div class="container">
 		<div class="row">
-			<div class="col-md-12">                    
+			<div class="col-md-12">
 				<div class="post-single-content">
-					<h4><?php echo esc_html( $user->display_name ); ?></h4>
-				</div> 
+					<h4><?php echo esc_html( $display_name ); ?></h4>
+				</div>
 			</div>
 		</div>
 	</div>
 </section>
+
 <div class="tutor-wrap tutor-wrap-parent tutor-dashboard tutor-frontend-dashboard tutor-dashboard-student tutor-pb-80 pt-80 pb-80">
 	<div class="tutor-container">
-		<div class="tutor-row tutor-d-flex tutor-justify-between tutor-frontend-dashboard-header">
+		<div class="tutor-row tutor-d-flex justify-between tutor-frontend-dashboard-header">
 			<div class="tutor-header-left-side tutor-dashboard-header tutor-col-md-6 tutor-d-flex tutor-align-center" style="border: none;">
 				<div class="tutor-dashboard-header-avatar">
-					<?php
-					tutor_utils()->get_tutor_avatar( $user_id, 'xl', true )
-					?>
+					<?php tutor_utils()->get_tutor_avatar( $user_id, 'xl', true ); ?>
 				</div>
 
 				<div class="tutor-user-info tutor-ml-24">
 					<?php
-					$instructor_rating = tutor_utils()->get_instructor_ratings( $user->ID );
+					$instructor_rating = $user ? tutor_utils()->get_instructor_ratings( $user->ID ) : null;
 
-					if ( current_user_can( tutor()->instructor_role ) ) {
+					if ( current_user_can( tutor()->instructor_role ) && $instructor_rating ) {
 						?>
 						<div class="tutor-fs-4 tutor-fw-medium tutor-color-black tutor-dashboard-header-username">
-							<?php echo esc_html( $user->display_name ); ?>
+							<?php echo esc_html( $display_name ); ?>
 						</div>
 						<div class="tutor-dashboard-header-stats">
 							<div class="tutor-dashboard-header-ratings">
@@ -110,7 +123,7 @@ do_action( 'tutor_dashboard/before/wrap' );
 								<?php esc_html_e( 'Hello', 'tutor' ); ?>,
 							</div>
 							<div class="tutor-fs-4 tutor-fw-medium tutor-dashboard-header-username">
-								<?php echo esc_html( $user->display_name ); ?>
+								<?php echo esc_html( $display_name ); ?>
 							</div>
 						</div>
 						<?php
@@ -118,13 +131,14 @@ do_action( 'tutor_dashboard/before/wrap' );
 					?>
 				</div>
 			</div>
+
 			<div class="tutor-header-right-side tutor-col-md-6 tutor-d-flex tutor-justify-end tutor-mt-20 tutor-mt-md-0">
 				<div class="tutor-d-flex tutor-align-center">
 					<?php
 					do_action( 'tutor_dashboard/before_header_button' );
 					$instructor_status  = tutor_utils()->instructor_status( 0, false );
 					$instructor_status  = is_string( $instructor_status ) ? strtolower( $instructor_status ) : '';
-					$rejected_on        = get_user_meta( $user->ID, '_is_tutor_instructor_rejected', true );
+					$rejected_on        = $user ? get_user_meta( $user->ID, '_is_tutor_instructor_rejected', true ) : '';
 					$info_style         = 'vertical-align: middle; margin-right: 7px;';
 					$info_message_style = 'display:inline-block; color:#7A7A7A; font-size: 15px;';
 
@@ -132,40 +146,34 @@ do_action( 'tutor_dashboard/before/wrap' );
 					if ( tutor_utils()->get_option( 'enable_become_instructor_btn' ) ) {
 						?>
 						<a id="tutor-become-instructor-button" class="tutor-btn tutor-btn-outline-primary" href="<?php echo esc_url( tutor_utils()->instructor_register_url() ); ?>">
-							<i class="tutor-icon-user-bold"></i> &nbsp; <?php esc_html_e( 'Become an instructor', 'tutor' ); ?>
+							<i class="tutor-icon-user-bold" aria-hidden="true"></i> &nbsp; <?php esc_html_e( 'Become an instructor', 'tutor' ); ?>
 						</a>
 						<?php
 					}
 					$become_button = ob_get_clean();
 
 					if ( current_user_can( tutor()->instructor_role ) ) {
-						$course_type = tutor()->course_post_type;
-						?>
-						<?php
 						/**
-						 * Render create course button based on free & pro
+						 * Render create course button based on free & pro.
 						 *
 						 * @since v2.0.7
 						 */
 						if ( function_exists( 'tutor_pro' ) ) :
+							do_action( 'tutor_course_create_button' );
+						else :
 							?>
-							<?php do_action( 'tutor_course_create_button' ); ?>
-							<?php else : ?>
 							<a href="#" class="tutor-btn tutor-btn-outline-primary tutor-create-new-course">
-								<i class="tutor-icon-plus-square tutor-my-n4 tutor-mr-8"></i>
+								<i class="tutor-icon-plus-square tutor-my-n4 tutor-mr-8" aria-hidden="true"></i>
 								<?php esc_html_e( 'Create a New Course', 'tutor' ); ?>
 							</a>
-					<?php endif; ?>
-						<?php
-					} elseif ( 'pending' === $instructor_status ) {
+							<?php
+						endif;
+					} elseif ( 'pending' === $instructor_status && $user ) {
 						$on = get_user_meta( $user->ID, '_is_tutor_instructor', true );
-						$on = gmdate( 'd F, Y', $on );
-						echo '<span style="' . esc_attr( $info_message_style ) . '">
-                                    <i class="dashicons dashicons-info tutor-color-warning" style=" ' . esc_attr( $info_style ) . '"></i>',
-						esc_html__( 'Your Application is pending as of', 'tutor' ), ' <b>', esc_html( $on ), '</b>',
-						'</span>';
+						$on = gmdate( 'd F, Y', (int) $on );
+						echo '<span style="' . esc_attr( $info_message_style ) . '"><i class="dashicons dashicons-info tutor-color-warning" style="' . esc_attr( $info_style ) . '" aria-hidden="true"></i>' . esc_html__( 'Your Application is pending as of', 'tutor' ) . ' <b>' . esc_html( $on ) . '</b></span>';
 					} elseif ( $rejected_on || 'blocked' !== $instructor_status ) {
-						echo $become_button; //phpcs:ignore --data escaped above
+						echo $become_button; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 					}
 					?>
 				</div>
@@ -177,13 +185,13 @@ do_action( 'tutor_dashboard/before/wrap' );
 				<ul class="tutor-dashboard-permalinks">
 					<?php
 					$dashboard_pages = tutor_utils()->tutor_dashboard_nav_ui_items();
-					// get reviews settings value.
-					$disable = ! get_tutor_option( 'enable_course_review' );
+					$disable         = ! get_tutor_option( 'enable_course_review' );
+
 					foreach ( $dashboard_pages as $dashboard_key => $dashboard_page ) {
 						/**
-						 * If not enable from settings then quit
+						 * If not enabled from settings then skip.
 						 *
-						 *  @since v2.0.0
+						 * @since v2.0.0
 						 */
 						if ( $disable && 'reviews' === $dashboard_key ) {
 							continue;
@@ -198,9 +206,8 @@ do_action( 'tutor_dashboard/before/wrap' );
 							$menu_title     = tutor_utils()->array_get( 'title', $dashboard_page );
 							$menu_icon_name = tutor_utils()->array_get( 'icon', $dashboard_page, ( isset( $dashboard_page['icon'] ) ? $dashboard_page['icon'] : '' ) );
 							if ( $menu_icon_name ) {
-								$menu_icon = "<span class='{$menu_icon_name} tutor-dashboard-menu-item-icon'></span>";
+								$menu_icon = '<span class="' . esc_attr( $menu_icon_name ) . ' tutor-dashboard-menu-item-icon" aria-hidden="true"></span>';
 							}
-							// Add new menu item property "url" for custom link.
 							if ( isset( $dashboard_page['url'] ) ) {
 								$menu_link = $dashboard_page['url'];
 							}
@@ -208,33 +215,34 @@ do_action( 'tutor_dashboard/before/wrap' );
 								$separator = true;
 							}
 						}
+
 						if ( $separator ) {
 							echo '<li class="tutor-dashboard-menu-divider"></li>';
 							if ( $menu_title ) {
 								?>
-								<li class='tutor-dashboard-menu-divider-header'>
+								<li class="tutor-dashboard-menu-divider-header">
 									<?php echo esc_html( $menu_title ); ?>
 								</li>
 								<?php
 							}
 						} else {
-							$li_class = "tutor-dashboard-menu-{$dashboard_key}";
+							$li_class = 'tutor-dashboard-menu-' . sanitize_html_class( $dashboard_key );
 							if ( 'index' === $dashboard_key ) {
 								$dashboard_key = '';
 							}
-							$active_class    = $dashboard_key == $dashboard_page_slug ? 'active' : '';
-							$data_no_instant = 'logout' == $dashboard_key ? 'data-no-instant' : '';
-							$menu_link = apply_filters( 'tutor_dashboard_menu_link', $menu_link, $menu_title );
+							$active_class = ( (string) $dashboard_key === (string) $dashboard_page_slug ) ? 'active' : '';
+							$is_logout    = 'logout' === $dashboard_key;
+							$menu_link    = apply_filters( 'tutor_dashboard_menu_link', $menu_link, $menu_title );
 							?>
-							<li class='tutor-dashboard-menu-item <?php echo esc_attr( $li_class . ' ' . $active_class ); ?>'>
-								<a <?php echo esc_html( $data_no_instant ); ?> href="<?php echo esc_url( $menu_link ); ?>" class='tutor-dashboard-menu-item-link tutor-fs-6 tutor-color-black'>
+							<li class="tutor-dashboard-menu-item <?php echo esc_attr( trim( $li_class . ' ' . $active_class ) ); ?>">
+								<a<?php echo $is_logout ? ' data-no-instant' : ''; ?> href="<?php echo esc_url( $menu_link ); ?>" class="tutor-dashboard-menu-item-link tutor-fs-6 tutor-color-black">
 									<?php
 									echo wp_kses(
 										$menu_icon,
 										tutor_utils()->allowed_icon_tags()
 									);
 									?>
-									<span class='tutor-dashboard-menu-item-text tutor-ml-12'>
+									<span class="tutor-dashboard-menu-item-text tutor-ml-12">
 										<?php echo esc_html( $menu_title ); ?>
 									</span>
 								</a>
@@ -249,24 +257,20 @@ do_action( 'tutor_dashboard/before/wrap' );
 			<div class="tutor-col-12 tutor-col-md-8 tutor-col-lg-9">
 				<div class="tutor-dashboard-content">
 					<?php
-
 					if ( $dashboard_page_name ) {
 						do_action( 'tutor_load_dashboard_template_before', $dashboard_page_name );
 
 						/**
-						 * Load dashboard template part from other location
+						 * Load dashboard template part from other location.
 						 *
-						 * This filter is basically added for adding templates from respective addons
-						 *
-						 * @since version 1.9.3
+						 * @since 1.9.3
 						 */
 						$other_location      = '';
 						$from_other_location = apply_filters( 'load_dashboard_template_part_from_other_location', $other_location );
 
-						if ( '' == $from_other_location ) {
+						if ( '' === $from_other_location ) {
 							tutor_load_template( 'dashboard.' . $dashboard_page_name );
 						} else {
-							// Load template from other location full abspath.
 							include_once $from_other_location;
 						}
 
@@ -279,12 +283,13 @@ do_action( 'tutor_dashboard/before/wrap' );
 			</div>
 		</div>
 	</div>
+
 	<div id="tutor-dashboard-footer-mobile">
 		<div class="tutor-container">
 			<div class="tutor-row">
 				<?php foreach ( $footer_links as $link_item ) : ?>
 					<a class="tutor-col-4 <?php echo $link_item['is_active'] ? 'active' : ''; ?>" href="<?php echo esc_url( $link_item['url'] ); ?>">
-						<i class="<?php echo esc_attr( $link_item['icon_class'] ); ?>"></i>
+						<i class="<?php echo esc_attr( $link_item['icon_class'] ); ?>" aria-hidden="true"></i>
 						<span><?php echo esc_html( $link_item['title'] ); ?></span>
 					</a>
 				<?php endforeach; ?>
@@ -293,10 +298,13 @@ do_action( 'tutor_dashboard/before/wrap' );
 	</div>
 </div>
 
-<?php do_action( 'tutor_dashboard/after/wrap' ); ?>
+<?php if ( ! $is_by_short_code ) : ?>
+</main><!-- #main -->
+<?php endif; ?>
 
 <?php
+do_action( 'tutor_dashboard/after/wrap' );
+
 if ( ! $is_by_short_code && ! defined( 'OTLMS_VERSION' ) ) {
 	tutor_utils()->tutor_custom_footer();
 }
-?>
